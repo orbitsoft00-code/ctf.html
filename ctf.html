@@ -1,0 +1,200 @@
+<div id="ctf">
+
+<style>
+body{
+  background:#050510;
+  font-family:monospace;
+  color:#0ff;
+}
+
+#ctf{
+  max-width:900px;
+  margin:auto;
+  padding:20px;
+}
+
+h1{
+  text-align:center;
+  background:linear-gradient(90deg,#0ff,#f0f);
+  color:#000;
+  padding:15px;
+  border-radius:10px;
+}
+
+.box{
+  background:#0a0a15;
+  border:1px solid #0ff;
+  padding:15px;
+  margin:15px 0;
+  border-radius:10px;
+  box-shadow:0 0 10px #0ff;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  background:#000;
+  border:1px solid #0ff;
+  color:#0ff;
+  margin-top:10px;
+}
+
+button{
+  margin-top:10px;
+  padding:10px;
+  background:#0ff;
+  border:none;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+button:hover{
+  background:#f0f;
+}
+
+#authBox{
+  text-align:center;
+}
+
+.glow{
+  text-shadow:0 0 10px #0ff;
+}
+</style>
+
+<h1>💀 OrbitSoft CTF 💀</h1>
+
+<div class="box" id="authBox">
+  <p id="user">Not logged in</p>
+
+  <input id="username" placeholder="Username">
+  <input id="password" type="password" placeholder="Password">
+
+  <button onclick="signup()">Sign Up</button>
+  <button onclick="login()">Login</button>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<div class="box">
+  <h2 class="glow">🔥 Challenges</h2>
+
+  <p>Web Challenge</p>
+  <input id="flag1" placeholder="Enter flag">
+  <button onclick="submitFlag('web1','flag1','res1')">Submit</button>
+  <p id="res1"></p>
+
+  <p>Crypto Challenge</p>
+  <input id="flag2" placeholder="Enter flag">
+  <button onclick="submitFlag('crypto1','flag2','res2')">Submit</button>
+  <p id="res2"></p>
+
+  <p>JS Challenge</p>
+  <input id="flag3" placeholder="Enter flag">
+  <button onclick="submitFlag('js1','flag3','res3')">Submit</button>
+  <p id="res3"></p>
+</div>
+
+<div class="box">
+  <h2 class="glow">🏆 Leaderboard</h2>
+  <ul id="leaderboard"></ul>
+</div>
+
+</div>
+
+<script src="https://npmcdn.com/parse/dist/parse.min.js"></script>
+
+<script>
+// CONFIG
+Parse.initialize(
+  "ewVD5o9dbprGVAfzhu0oHDZHvls783Cfh0Qmmrl9",
+  "SnyRSNbyV0VymoNBIdWp9JYcw8OYcyrvsKVgKbXG"
+);
+Parse.serverURL = "https://parseapi.back4app.com";
+
+
+// AUTH
+async function signup(){
+  try{
+    let user = new Parse.User();
+
+    user.set("username", document.getElementById("username").value);
+    user.set("password", document.getElementById("password").value);
+
+    await user.signUp();
+    alert("✅ Signed up");
+    updateUser();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+async function login(){
+  try{
+    await Parse.User.logIn(
+      document.getElementById("username").value,
+      document.getElementById("password").value
+    );
+    alert("✅ Logged in");
+    updateUser();
+  }catch(e){
+    alert(e.message);
+  }
+}
+
+function logout(){
+  Parse.User.logOut();
+  updateUser();
+}
+
+function updateUser(){
+  let u = Parse.User.current();
+  document.getElementById("user").innerText =
+    u ? "👤 " + u.get("username") : "Not logged in";
+}
+updateUser();
+
+
+// FLAG SYSTEM
+async function submitFlag(challenge,inputId,resultId){
+  let user = Parse.User.current();
+  if(!user){
+    alert("Login first");
+    return;
+  }
+
+  let flag = document.getElementById(inputId).value;
+
+  let res = await Parse.Cloud.run("checkFlag", {
+    challenge: challenge,
+    flag: flag
+  });
+
+  document.getElementById(resultId).innerText =
+    res.success ? "✅ Correct" : "❌ Wrong";
+
+  if(res.success) loadLeaderboard();
+}
+
+
+// LEADERBOARD
+async function loadLeaderboard(){
+  const Solves = Parse.Object.extend("Solves");
+  const results = await new Parse.Query(Solves).find();
+
+  let scores = {};
+  results.forEach(r=>{
+    let u = r.get("user");
+    scores[u] = (scores[u]||0) + r.get("points");
+  });
+
+  let html="";
+  Object.entries(scores)
+    .sort((a,b)=>b[1]-a[1])
+    .forEach(s=>{
+      html += `<li>${s[0]} - ${s[1]} pts</li>`;
+    });
+
+  document.getElementById("leaderboard").innerHTML = html;
+}
+
+loadLeaderboard();
+</script>
